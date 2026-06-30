@@ -1,0 +1,28 @@
+# Java Target
+target/
+*.class
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Eclipse / IDEs
+.settings/
+.classpath
+.project
+.idea/
+*.iml
+*.iws
+.vscode/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# XAMPP / Local Config
+local.properties
+.env
+.env.local
+.env.*.local

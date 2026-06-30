@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: advanced-monitor
+  datasource:
+    url: jdbc:postgresql://localhost:5432/advanced_monitor
+    username: postgres
+    password: Subnautica55
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: 8080
