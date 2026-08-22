@@ -1,97 +1,145 @@
-# NOC Enterprise Monitor - Sistema de Monitoreo de Red y Registro de Equipos
+# AdvancedMonitor
 
-Este proyecto es una plataforma completa de nivel empresarial estilo **NOC (Network Operations Center)** para la gestión y monitoreo en tiempo real de dispositivos de red (Routers, ONTs, Decodificadores) y clientes de telecomunicaciones. Está inspirado en los sistemas de monitoreo y soporte técnico utilizados en operadoras de telecomunicaciones como Claro (gestión de inventario físico de red, estados de línea e incidencias).
+A web-based Network Operations Center (NOC) and inventory dashboard that simulates subscriber hardware health, automatically creates support tickets on outages, and tracks field technician work orders.
 
----
-
-## 🚀 ¿Qué hace el sistema? (Funcionalidades Clave)
-
-1.  **Dashboard de Operaciones (NOC):**
-    *   Muestra métricas críticas consolidadas: total de abonados, equipos registrados en la red, porcentaje de **Uptime de red** global en tiempo real y dispositivos caídos (`Offline`).
-    *   Gráficos dinámicos e interactivos (estados de red y volumen por tipo de hardware).
-    *   Consola lateral de alertas que despliega en tiempo real los últimos 10 eventos críticos detectados por el sistema de monitoreo.
-
-2.  **Simulación de Red Automatizada (Scheduler):**
-    *   Una tarea asíncrona en Spring Boot ejecuta de manera automática cada 30 segundos una comprobación de red ("ping" simulado) sobre todos los equipos registrados.
-    *   Calcula latencias aleatorias y pérdidas de paquetes.
-    *   Transiciona dinámicamente los estados de los equipos: **ACTIVO** (latencia <150ms), **FALLANDO** (latencia alta o degradación) u **OFFLINE** (pérdida total de conexión / timeout).
-
-3.  **Historial de Logs e Incidencias:**
-    *   El sistema escribe un registro histórico en la base de datos cada vez que un dispositivo cambia su estado de salud de red (ej. de *Activo* a *Offline*), almacenando la fecha, hora, tipo de evento, estado anterior/nuevo y el diagnóstico del ping.
-
-4.  **Gestión de Inventario (CRUD de Clientes y Equipos):**
-    *   **Clientes:** Registro completo de abonados con validación de datos.
-    *   **Equipos:** Inventario de dispositivos con MAC Address y Serial únicos obligatorios. Permite asociar cada equipo a un cliente (instalado en domicilio) o dejarlo "En bodega/Stock".
-    *   **Ping Manual:** Posibilidad de gatillar en cualquier momento un diagnóstico instantáneo sobre cualquier equipo desde la tabla de visualización con feedback visual de carga.
-
-5.  **API Autodocumentada con Swagger UI:**
-    *   El backend expone y documenta automáticamente todos los endpoints de su API REST en una interfaz web interactiva para pruebas rápidas.
+![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 
 ---
 
-## 🛠️ ¿Qué tecnologías tiene? (Arquitectura Técnica)
+## Why it exists
 
-### Backend (Capas Lógicas y Robustez)
-*   **Java 21 & Spring Boot 3.3.0:** Core del backend para alta concurrencia.
-*   **Spring Data JPA & Hibernate:** Mapeo objeto-relacional y persistencia automatizada.
-*   **Spring Task Scheduling:** Motor encargado del ciclo automático del simulador de red.
-*   **Springdoc OpenAPI v2 (Swagger UI):** Generación automática de documentación interactiva de la API.
-*   **Lógica de Prevención de Ciclos JSON:** Configurada mediante anotaciones de Jackson `@JsonIgnoreProperties` para evitar bucles de recursividad infinita en relaciones bidireccionales de base de datos.
+In telecom operations, the gap between detecting a device outage and dispatching someone to fix it is usually fragmented across separate monitoring tools, ticketing software, and warehouse spreadsheets.
 
-### Base de Datos
-*   **PostgreSQL:** Base de datos relacional para garantizar consistencia transaccional e integridad referencial de los datos históricos de red.
-
-### Frontend (Moderno y Ultra Rápido)
-*   **React 18 & TypeScript:** Estructura de componentes tipada y robusta.
-*   **Vite:** Herramienta de compilación ultra rápida.
-*   **Recharts:** Librería de visualización interactiva de gráficos.
-*   **Lucide React:** Iconografía minimalista.
-*   **NOC Dark Theme (Vanilla CSS):** Tema oscuro de alto contraste diseñado bajo la filosofía *Modern Flat Design* (sin sombras pesadas, centrado en tipografía monoespaciada *Fira Code* y LEDs semánticos parpadeantes para representar la salud del hardware).
+I built this project to simulate that complete operational cycle in a single, self-contained application. It tracks customer accounts and installed CPEs (routers, ONTs, decoders), runs automated background diagnostic checks, auto-generates support tickets when devices go offline, and handles hardware reassignment when a field technician completes a replacement work order.
 
 ---
 
-## 📊 Modelo de Datos (Entidades Principales)
+## Quick start
 
-*   **Cliente:** Mapea los suscriptores (`nombre`, `email` único, `telefono`, `direccion`). Posee relaciones 1-a-muchos con sus servicios contratados y equipos en comodato.
-*   **Servicio:** Mapea el contrato comercial (`tipo: INTERNET/TV/TELEFONIA`, `estado: ACTIVO/SUSPENDIDO/CANCELADO`, `velocidad_contratada`, `velocidad_actual`).
-*   **Equipo:** Mapea el hardware físico (`tipo: ROUTER/ONT/DECODER/MODEM`, `modelo`, `serial` único, `macAddress` única, `estado: ACTIVO/FALLANDO/OFFLINE/REPARACION`, `ultimo_chequeo`).
-*   **LogMonitoreo:** Mapea la bitácora de red (`fecha_hora`, `tipo_evento: PING_TIMEOUT/ALTO_PING/RECUPERACION/REINICIO`, `estado_anterior`, `estado_nuevo`, `detalles`).
+### Prerequisites
+- Java JDK 21
+- Node.js 18+ and npm
+- PostgreSQL 14+
 
----
+### 1. Database setup
+Create a database in PostgreSQL:
 
-## 🚀 Instrucciones para Levantar el Proyecto
-
-### Requisitos Previos
-*   Java JDK 17 o 21 instalado.
-*   Node.js v18 o superior.
-*   PostgreSQL activo localmente.
-
-### 1. Preparar la Base de Datos
-Crea una base de datos vacía en PostgreSQL mediante pgAdmin o consola llamada:
 ```sql
 CREATE DATABASE advanced_monitor;
 ```
 
-### 2. Levantar el Backend (Spring Boot)
-1. Abre el proyecto en tu IDE (Eclipse o IntelliJ IDEA) como un proyecto Maven existente.
-2. Asegúrate de configurar tus credenciales de PostgreSQL en `src/main/resources/application.yml`.
-3. Ejecuta la clase `AdvancedMonitorApplication.java`.
-4. El backend se iniciará en el puerto `8080`.
-5. Abre la documentación interactiva en:
-   👉 [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
+Update your database credentials in `src/main/resources/application.yml` if your local postgres setup differs from the default `postgres/postgres` user:
 
-### 3. Levantar el Frontend (React)
-1. Abre una terminal y navega a la carpeta:
-   ```bash
-   cd frontend
-   ```
-2. Instala las dependencias:
-   ```bash
-   npm install
-   ```
-3. Ejecuta el servidor de desarrollo:
-   ```bash
-   npm run dev
-   ```
-4. Abre tu navegador en:
-   👉 [http://localhost:5173/](http://localhost:5173/)
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/advanced_monitor
+    username: postgres
+    password: your_password
+```
+
+### 2. Run the backend
+
+From the root directory:
+
+```bash
+mvn spring-boot:run
+```
+
+The API starts on `http://localhost:8080`. You can inspect the endpoints and test requests via Swagger UI at `http://localhost:8080/swagger-ui/index.html`.
+
+### 3. Run the frontend
+
+Open a separate terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser.
+
+---
+
+## How it works & key decisions
+
+### Simulated network checks
+A background task (`@Scheduled(fixedRate = 30000)`) runs every 30 seconds to evaluate every registered device. Because running real ICMP pings against arbitrary IP addresses requires raw socket privileges and a physical lab network, the service probabilistically simulates network health (latency, packet drop, and timeout).
+
+Health states transition between:
+- **ACTIVO**: Latency under 150ms, 0% packet loss.
+- **FALLANDO**: High latency (200–350ms) or minor packet drops.
+- **OFFLINE**: Complete timeout / 100% loss.
+
+### Automatic ticket lifecycle
+When a monitored device drops to `OFFLINE`:
+1. The service verifies if the device is assigned to a customer (devices in warehouse stock do not trigger tickets).
+2. It checks for existing open tickets on that device to avoid duplicate spam.
+3. If none exist, it creates a ticket with `CRITICA` priority for ONTs/Routers and `ALTA` for secondary equipment.
+4. If the device recovers in a later monitoring cycle, the ticket automatically marks itself as `RESUELTO` with a timestamped diagnostic note.
+
+```
+[Device drops Offline] -> [Check open tickets] -> [Create Support Ticket]
+                                                         |
+                                                [Tech Work Order (OT)]
+                                                         |
+[Old device -> REPARACION] <---- [OT Completed] ----> [New device -> ACTIVO]
+```
+
+### Hardware swaps and inventory transitions
+When a technician is dispatched to replace faulty hardware, an `OrdenTrabajo` pulls an available replacement from `BODEGA` (warehouse stock) and flags it as `ASIGNADO_TECNICO`. Once the order is completed:
+- The old faulty device is detached from the customer and moved to `REPARACION`.
+- The replacement unit is bound to the customer and marked `ACTIVO`.
+- The linked support ticket is closed.
+
+### Pragmatic entity mapping
+Bidirectional relationships between customers, services, devices, and tickets are handled directly with Jackson annotations (`@JsonIgnoreProperties`) to prevent circular serialization. For an internal operational dashboard of this scale, this keeps the codebase straightforward without maintaining dozen of repetitive mapping classes.
+
+---
+
+## API examples
+
+### Manual ping check on a device
+Trigger an on-demand diagnostic test on a specific piece of equipment:
+
+```bash
+curl -X POST http://localhost:8080/api/equipos/1/ping
+```
+
+Response:
+```json
+{
+  "id": 1,
+  "tipo": "ONT",
+  "modelo": "Huawei HG8245Q2",
+  "serial": "HWTC12345678",
+  "macAddress": "00:1A:2B:3C:4D:5E",
+  "estado": "ACTIVO",
+  "ultimoChequeo": "2026-08-22T19:30:00"
+}
+```
+
+### Fetching NOC dashboard summary
+Retrieve aggregated health statistics, total subscribers, offline counts, and recent alert logs:
+
+```bash
+curl http://localhost:8080/api/dashboard
+```
+
+---
+
+## Notes & limitations
+
+- **Simulated vs Real Hardware**: The monitoring scheduler is built on randomized probability models. To use this in a real network environment, replace `SimuladorService` with an SNMP poller or ping runner querying real IP addresses.
+- **Authentication**: There is currently no authentication or role-based access control (RBAC). Any user accessing the dashboard can manage inventory, dispatch work orders, and close tickets.
+- **Polling vs WebSockets**: The dashboard uses periodic REST polling to update metric cards and logs. High-frequency NOC environments would benefit from migrating this to WebSockets or Server-Sent Events (SSE).
+
+---
+
+## License
+
+This project is open source and available under the [MIT License](LICENSE).
